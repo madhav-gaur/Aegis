@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:aegis/themes/app_colors.dart';
 
 class AppFonts {
   static const String fontFamily = 'Inter';
-  
+
   static const TextStyle screenTitle = TextStyle(
     fontFamily: fontFamily,
     fontSize: 24.0,

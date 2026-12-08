@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:aegis/themes/app_colors.dart';
 import 'package:flutter/services.dart';
 
@@ -13,6 +13,8 @@ class AppTextField extends StatelessWidget {
   final TextEditingController? controller;
   final String? Function(String?)? validator;
   final List<TextInputFormatter>? inputFormatters;
+  final FocusNode? focusNode;
+  final VoidCallback? onTapOutside;
 
   const new({
     super.key,
@@ -26,6 +28,8 @@ class AppTextField extends StatelessWidget {
     this.controller,
     this.validator,
     this.inputFormatters,
+    this.focusNode,
+    this.onTapOutside,
   });
 
   @override
@@ -37,6 +41,8 @@ class AppTextField extends StatelessWidget {
       keyboardType: keyboardType,
       textInputAction: textInputAction,
       textCapitalization: textCapitalization,
+      focusNode: focusNode,
+      onTapOutside: onTapOutside == null ? null : (_) => onTapOutside!(),
       validator: validator,
       style: TextStyle(
         fontWeight: FontWeight.w400,

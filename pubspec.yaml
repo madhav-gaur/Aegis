@@ -46,7 +46,10 @@ dependencies:
   flutter_dotenv: ^6.0.1
   skeletonizer: ^3.0.0
   get_time_ago: ^2.4.1
-  
+  material_ui: ^1.12.0
+  geolocator: ^14.0.2
+  flutter_contacts: ^2.6.4
+  flutter_slidable: ^5.2.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

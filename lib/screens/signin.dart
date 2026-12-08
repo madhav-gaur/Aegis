@@ -7,7 +7,7 @@ import 'package:aegis/services/auth_service.dart';
 import 'package:aegis/themes/app_colors.dart';
 import 'package:aegis/themes/app_fonts.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 class SignIn extends StatefulWidget {
@@ -109,9 +109,7 @@ class _SignInState extends State<SignIn> {
                     const SizedBox(height: 8),
                     Text(
                       'Sign in with your email and password.',
-                      style: AppFonts.caption.copyWith(
-                        color: AppColors.muted,
-                      ),
+                      style: AppFonts.caption.copyWith(color: AppColors.muted),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 24),
