@@ -13,6 +13,22 @@ and notification shade, and send an end-alert message when the user is safe.
 - Active alert timer, persistent notification, and end-alert action.
 - Alert history, profile, and account deletion.
 
+## Aegis apk
+[Download Aegis](https://github.com/madhav-gaur/Aegis/releases/download/Aegis-Release/app-release.apk)
+
+``
+Link -> https://github.com/madhav-gaur/Aegis/releases/download/Aegis-Release/app-release.apk
+``
+
+## App Screenshots
+<img height="400" alt="image" src="https://github.com/user-attachments/assets/40d6aba4-b93a-4203-9118-8fe1e6a5c978" />
+<img height="400" alt="image" src="https://github.com/user-attachments/assets/ac11fdb9-2488-4b63-a58a-a5011136ebd2" />
+<img height="400" alt="image" src="https://github.com/user-attachments/assets/acc45f53-dcd3-4001-b219-f09668341cf5" />
+<img height="400" alt="image" src="https://github.com/user-attachments/assets/428d2837-08ca-4558-9a7f-76a3d749cdc4" />
+<img height="400" alt="image" src="https://github.com/user-attachments/assets/b5582e85-5929-4236-a2c0-c45afcbc3d42" />
+<img height="400" alt="image" src="https://github.com/user-attachments/assets/03c02fbb-d826-4ddb-9c3d-ef87e2ea2db4" />
+<img height="400" alt="image" src="https://github.com/user-attachments/assets/7a22987a-659a-4ad2-882d-2f233794dc64" />
+
 ## Requirements
 
 - Flutter SDK with Dart `3.13.1` or compatible with the SDK constraint in
@@ -115,8 +131,6 @@ Firebase project, configure the app for your project and deploy the rules to the
 same project.
 
 The Firestore rules are in `firestore.rules` and are selected by `firebase.json`.
-If account deletion fails with `PERMISSION_DENIED` while deleting an alert
-document, deploy the rules to the Firebase project used by the installed app.
 
 ## Repository layout
 
