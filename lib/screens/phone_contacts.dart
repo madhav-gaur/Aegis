@@ -4,6 +4,8 @@ import 'package:aegis/models/contact_model.dart';
 import 'package:aegis/provider/contact_provider.dart';
 import 'package:aegis/screens/add_contact.dart';
 import 'package:aegis/themes/app_colors.dart';
+import 'package:aegis/themes/app_fonts.dart';
+import 'package:aegis/utils/app_toast.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -25,9 +27,7 @@ class _PhoneContactsState extends ConsumerState<PhoneContacts> {
     try {
       final count = await ref.read(contactServiceProvider).importContacts();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Synced $count phone contacts.')),
-        );
+        AppToast.success('Synced $count phone contacts.', context: context);
       }
     } catch (error, stackTrace) {
       developer.log(
@@ -36,8 +36,9 @@ class _PhoneContactsState extends ConsumerState<PhoneContacts> {
         stackTrace: stackTrace,
       );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not sync contacts: $error')),
+        AppToast.error(
+          'Could not sync contacts. Please try again.',
+          context: context,
         );
       }
     } finally {
@@ -64,8 +65,9 @@ class _PhoneContactsState extends ConsumerState<PhoneContacts> {
         stackTrace: stackTrace,
       );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not add contacts: $error')),
+        AppToast.error(
+          'Could not add contacts. Please try again.',
+          context: context,
         );
       }
     } finally {
@@ -127,11 +129,51 @@ class _PhoneContactsState extends ConsumerState<PhoneContacts> {
               ),
             ),
             data: (contacts) => contacts.isEmpty
-                ? const Center(
-                    child: Text(
-                      'No imported phone contacts yet. Import contacts from the Contacts screen.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: AppColors.muted),
+                ? SizedBox(
+                    height: MediaQuery.of(context).size.height * 0.65,
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Material(
+                          borderRadius: BorderRadius.circular(8),
+                          color: AppColors.surface,
+                          child: InkWell(
+                            onTap: _isImporting ? null : _syncPhoneContacts,
+                            borderRadius: BorderRadius.circular(8),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 24,
+                                vertical: 18,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  if (_isImporting)
+                                    const SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  else
+                                    const Icon(Icons.contacts),
+                                  const SizedBox(width: 12),
+                                  Text(
+                                    _isImporting
+                                        ? 'Importing contacts…'
+                                        : 'Import contacts',
+                                    style: AppFonts.button.copyWith(
+                                      color: AppColors.primary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                   )
                 : ListView.separated(

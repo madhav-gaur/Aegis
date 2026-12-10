@@ -1,30 +1,127 @@
-# aegis
+# Aegis
 
-A new Flutter project.
+Aegis is a personal safety app for sending SOS messages to trusted contacts. It
+can send an SOS through the Android phone's SIM, show a live alert in the app
+and notification shade, and send an end-alert message when the user is safe.
 
-## Getting Started
+## Features
 
-This project is a starting point for a Flutter application.
+- Email/password and Google sign-in with Firebase Authentication.
+- Trusted contact management and optional phone contact import.
+- SOS and end-alert SMS sent through the Android SIM.
+- Optional location in an SOS message.
+- Active alert timer, persistent notification, and end-alert action.
+- Alert history, profile, and account deletion.
 
-A few resources to get you started if this is your first Flutter project:
+## Requirements
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+- Flutter SDK with Dart `3.13.1` or compatible with the SDK constraint in
+  `pubspec.yaml`.
+- Java Development Kit (JDK) 17 and Android SDK tools.
+- Node.js/npm for installing and using the Firebase CLI.
+- A Firebase project with Authentication and Cloud Firestore enabled.
+- For real SOS testing: an Android phone with a working SIM and SMS service.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+The direct SIM SMS implementation is Android-only. A simulator or emulator
+cannot reproduce sending messages through a physical SIM. SMS messages are sent
+to the saved contacts, so use numbers you control when trying the feature.
 
-## Authentication
+## Set up the project
 
-Enable **Email/Password** as a sign-in provider in Firebase Authentication.
-Sign-up requires a name, email, password, and phone number. Phone numbers are
-stored in E.164 format (for example, `+14155552671`); they are profile data and
-are not used to authenticate or send SMS.
+1. Clone the repository and enter its directory:
 
-Deploy the Firestore rules configured in `firebase.json`:
+   ```sh
+   git clone <repository-url>
+   cd aegis
+   ```
+
+2. Install Flutter dependencies:
+
+   ```sh
+   flutter pub get
+   ```
+
+3. Configure Firebase for your Firebase project:
+
+   - Register an Android app with application ID `com.aegis`.
+   - Enable **Email/Password** and **Google** under Firebase Authentication.
+   - Create a Cloud Firestore database.
+   - Add your Android SHA-1 and SHA-256 signing fingerprints in Firebase if you
+     want to use Google sign-in.
+   - Install and sign in to the Firebase CLI, then install FlutterFire CLI:
+
+     ```sh
+     npm install -g firebase-tools
+     firebase login
+     dart pub global activate flutterfire_cli
+     ```
+
+   - Generate the Flutter Firebase options for the platforms you use (Android
+     is required for the SOS flow):
+
+     ```sh
+     flutterfire configure --project=<firebase-project-id> --platforms=android,ios
+     ```
+
+     This generates `lib/firebase_options.dart`. Download the Android app
+     configuration from the Firebase Console and save it as
+     `android/app/google-services.json`. Both files are gitignored; generate or
+     download them locally and do not commit private service-account files or
+     signing keys.
+
+4. Deploy the Firestore security rules. They restrict access to each user's own
+   profile, contacts, and alerts, including deletion of that user's data:
+
+   ```sh
+   firebase deploy --only firestore:rules --project <firebase-project-id>
+   ```
+
+5. Check the local toolchain and connected devices:
+
+   ```sh
+   flutter doctor -v
+   flutter devices
+   ```
+
+## Run the app
+
+Connect an Android phone, accept the permission prompts, then run:
 
 ```sh
-firebase deploy --only firestore:rules
+flutter run -d <device-id>
 ```
+
+To try the SOS flow, create an account, add a trusted contact using an
+international phone number (for example, `+14155552671`), and grant SMS
+permission when prompted. Location, contacts, and notification access are
+optional permissions used by their respective features.
+
+## Build an Android APK
+
+```sh
+flutter build apk --release
+```
+
+The APK is written to `build/app/outputs/flutter-apk/`. Before publishing,
+configure a private release signing key; the current Android Gradle setup uses
+debug signing for release builds.
+
+## Firebase project notes
+
+The repository's Firebase project ID is `aegis-a3442`. To reproduce against
+that project, use it in the setup and rules deployment commands and supply
+Firebase configuration files generated for that project. If you use a different
+Firebase project, configure the app for your project and deploy the rules to the
+same project.
+
+The Firestore rules are in `firestore.rules` and are selected by `firebase.json`.
+If account deletion fails with `PERMISSION_DENIED` while deleting an alert
+document, deploy the rules to the Firebase project used by the installed app.
+
+## Repository layout
+
+- `lib/` — Flutter screens, routing, providers, services, and models.
+- `android/` — Android app, including direct SMS support.
+- `ios/`, `macos/`, `windows/`, `linux/`, `web/` — Flutter platform runners.
+- `firestore.rules` — Firestore access and data validation rules.
+- `assets/` — app icon and other bundled assets.

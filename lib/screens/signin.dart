@@ -72,6 +72,28 @@ class _SignInState extends State<SignIn> {
     }
   }
 
+  Future<void> _handleGoogleSignIn() async {
+    if (_isLoading) return;
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
+    try {
+      final credential = await AuthService().signInWithGoogle();
+      if (credential != null && mounted) context.go(AppRoutes.app);
+    } on FirebaseAuthException catch (exception) {
+      if (!mounted) return;
+      setState(() => _error = exception.code == 'operation-not-allowed'
+          ? 'Google sign-in is not enabled in Firebase.'
+          : 'Could not sign in with Google. Please try again.');
+    } catch (error) {
+      developer.log('Failed to sign in with Google.', error: error);
+      if (mounted) setState(() => _error = 'Could not sign in with Google. Please try again.');
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -145,6 +167,17 @@ class _SignInState extends State<SignIn> {
                       label: 'Sign in',
                       onPressed: _handleSignIn,
                       isLoading: _isLoading,
+                    ),
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: _isLoading ? null : _handleGoogleSignIn,
+                      icon: const Icon(Icons.g_mobiledata, size: 26),
+                      label: const Text('Continue with Google'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.primary,
+                        side: const BorderSide(color: AppColors.border),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                      ),
                     ),
                     const SizedBox(height: 10),
                     TextButton(

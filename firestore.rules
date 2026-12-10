@@ -6,6 +6,40 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == userId;
     }
 
+    function hasAlertShape(data) {
+      return data.keys().hasAll([
+          'uid', 'createdAt', 'endedAt', 'description', 'endDescription',
+          'latitude', 'longitude', 'submittedCount', 'failedCount',
+          'endSubmittedCount', 'endFailedCount', 'active', 'status'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'createdAt', 'endedAt', 'description', 'endDescription',
+          'latitude', 'longitude', 'submittedCount', 'failedCount',
+          'endSubmittedCount', 'endFailedCount', 'active', 'status'
+        ]);
+    }
+
+    function validAlertData(data, userId) {
+      return hasAlertShape(data)
+        && data.uid == userId
+        && data.createdAt is timestamp
+        && (data.description == null || data.description is string)
+        && (data.endDescription == null || data.endDescription is string)
+        && ((data.latitude == null && data.longitude == null)
+            || (data.latitude is number
+                && data.longitude is number
+                && data.latitude >= -90 && data.latitude <= 90
+                && data.longitude >= -180 && data.longitude <= 180))
+        && data.submittedCount is int
+        && data.submittedCount >= 0
+        && data.failedCount is int
+        && data.failedCount >= 0
+        && data.endSubmittedCount is int
+        && data.endSubmittedCount >= 0
+        && data.endFailedCount is int
+        && data.endFailedCount >= 0;
+    }
+
     match /users/{userId} {
       allow get: if isOwner(userId);
       allow list: if false;
@@ -19,8 +53,10 @@ service cloud.firestore {
         && request.resource.data.email is string
         && request.resource.data.email == request.auth.token.email
         && request.resource.data.phoneNumber is string
-        && request.resource.data.phoneNumber.matches('^\\+[1-9][0-9]{7,14}$');
-      allow update, delete: if false;
+        && (request.resource.data.phoneNumber == ''
+            || request.resource.data.phoneNumber.matches('^\\+[1-9][0-9]{7,14}$'));
+      allow update: if false;
+      allow delete: if isOwner(userId);
 
       match /contacts/{contactId} {
         allow get, list: if isOwner(userId);
@@ -93,34 +129,32 @@ service cloud.firestore {
       match /alerts/{alertId} {
         allow get, list: if isOwner(userId);
         allow create: if isOwner(userId)
-          && request.resource.data.keys().hasAll([
-            'uid', 'createdAt', 'endedAt', 'description', 'latitude',
-            'longitude', 'submittedCount', 'failedCount', 'status'
-          ])
-          && request.resource.data.keys().hasOnly([
-            'uid', 'createdAt', 'endedAt', 'description', 'latitude',
-            'longitude', 'submittedCount', 'failedCount', 'status'
-          ])
-          && request.resource.data.uid == userId
-          && request.resource.data.createdAt is timestamp
+          && validAlertData(request.resource.data, userId)
+          && request.resource.data.endedAt == null
+          && request.resource.data.endDescription == null
+          && request.resource.data.endSubmittedCount == 0
+          && request.resource.data.endFailedCount == 0
+          && request.resource.data.active == true
+          && request.resource.data.status == 'active';
+        allow update: if isOwner(userId)
+          && validAlertData(request.resource.data, userId)
+          && resource.data.active == true
+          && resource.data.endedAt == null
+          && request.resource.data.active == false
           && request.resource.data.endedAt is timestamp
-          && request.resource.data.endedAt >= request.resource.data.createdAt
-          && (request.resource.data.description == null
-              || request.resource.data.description is string)
-          && ((request.resource.data.latitude == null
-                  && request.resource.data.longitude == null)
-              || (request.resource.data.latitude is number
-                  && request.resource.data.longitude is number
-                  && request.resource.data.latitude >= -90
-                  && request.resource.data.latitude <= 90
-                  && request.resource.data.longitude >= -180
-                  && request.resource.data.longitude <= 180))
-          && request.resource.data.submittedCount is int
-          && request.resource.data.submittedCount >= 0
-          && request.resource.data.failedCount is int
-          && request.resource.data.failedCount >= 0
-          && request.resource.data.status in ['sent', 'partial'];
-        allow update, delete: if false;
+          && request.resource.data.endedAt >= resource.data.createdAt
+          && request.resource.data.uid == resource.data.uid
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.description == resource.data.description
+          && request.resource.data.latitude == resource.data.latitude
+          && request.resource.data.longitude == resource.data.longitude
+          && request.resource.data.submittedCount == resource.data.submittedCount
+          && request.resource.data.failedCount == resource.data.failedCount
+          && ((request.resource.data.failedCount == 0
+                  && request.resource.data.status == 'sent')
+              || (request.resource.data.failedCount > 0
+                  && request.resource.data.status == 'partial'));
+        allow delete: if isOwner(userId);
       }
     }
 

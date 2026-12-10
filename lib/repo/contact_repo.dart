@@ -109,6 +109,19 @@ class ContactRepo {
     return _contacts(uid).doc(contactId).delete();
   }
 
+  Future<int> deleteAllImportedPhoneContacts(String uid) async {
+    final collection = _phoneContacts(uid);
+    final snapshot = await collection.get();
+    for (var start = 0; start < snapshot.docs.length; start += 400) {
+      final batch = _firestore.batch();
+      for (final document in snapshot.docs.skip(start).take(400)) {
+        batch.delete(document.reference);
+      }
+      await batch.commit();
+    }
+    return snapshot.docs.length;
+  }
+
   Future<List<TrustedContact>> readContacts(String uid) async {
     final snapshot = await _contacts(uid).orderBy('createdAt').get();
     return snapshot.docs

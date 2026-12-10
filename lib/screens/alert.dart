@@ -105,8 +105,6 @@ class _AlertState extends State<Alert> {
   @override
   Widget build(BuildContext context) {
     final seconds = (_remaining.inMilliseconds / 1000).ceil();
-    // final progress =
-    //     1 - (_remaining.inMilliseconds / _dispatchDelay.inMilliseconds);
 
     return Container(
       key: const ValueKey('active-alert'),
@@ -127,72 +125,110 @@ class _AlertState extends State<Alert> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          const Icon(
-            Icons.notifications_active_outlined,
-            color: AppColors.primary,
-            size: 44,
-          ),
-          const SizedBox(height: 18),
-          const Text(
-            'SOS ALERT',
-            style: TextStyle(
-              color: AppColors.primary,
-              fontSize: 28,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 1.5,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            '$seconds',
-            key: const ValueKey('alert-countdown'),
-            style: const TextStyle(
-              color: AppColors.primary,
-              fontSize: 72,
-              height: 0.95,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -2,
-            ),
-          ),
-          if (_isFocused) ...[
-            const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                color: AppColors.background,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
                 children: [
-                  Icon(
-                    Icons.pause_circle_outline_rounded,
-                    color: AppColors.primary,
-                    size: 15,
+                  Container(
+                    padding: EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(8),
+                      color: AppColors.primary,
+                    ),
+                    child: Icon(
+                      Icons.notifications_active_outlined,
+                      color: AppColors.surface,
+                    ),
                   ),
-                  SizedBox(width: 5),
+                  SizedBox(width: 12),
                   Text(
-                    'On Hold',
+                    'SOS ALERT',
                     style: TextStyle(
                       color: AppColors.primary,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                 ],
               ),
-            ),
-          ],
+              Stack(
+                alignment: Alignment.center,
+                children: [
+                  SizedBox(
+                    width: 50,
+                    height: 50,
+                    child: CircularProgressIndicator(
+                      value: seconds / 10,
+                      strokeWidth: 3,
+                      backgroundColor: AppColors.tertiary,
+                      valueColor: AlwaysStoppedAnimation(
+                        AppColors.tertiaryaccent,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    '$seconds',
+                    key: const ValueKey('alert-countdown'),
+                    style: const TextStyle(
+                      color: AppColors.primary,
+                      fontSize: 28,
+                      height: 0.95,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -2,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+
           const SizedBox(height: 8),
-          const Text(
-            'SECONDS UNTIL SEND',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: AppColors.muted,
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1,
-            ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'SECONDS UNTIL SEND',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: AppColors.muted,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1,
+                ),
+              ),
+              !_isFocused
+                  ? Text('$seconds s')
+                  : Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.background,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.pause_circle_outline_rounded,
+                            color: AppColors.primary,
+                            size: 15,
+                          ),
+                          SizedBox(width: 5),
+                          Text(
+                            'On Hold',
+                            style: TextStyle(
+                              color: AppColors.primary,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+            ],
           ),
           const SizedBox(height: 24),
           AppTextField(
@@ -200,7 +236,7 @@ class _AlertState extends State<Alert> {
             label: 'Optional Description',
             prefixIcon: Icons.description,
             focusNode: _focusNode,
-            // onTapOutside: _focusNode.unfocus,
+            onTapOutside: _focusNode.unfocus,
           ),
           SizedBox(height: 12),
           Material(

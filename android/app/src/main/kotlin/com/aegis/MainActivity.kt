@@ -1,4 +1,4 @@
-package com.example.aegis
+package com.aegis
 
 import android.Manifest
 import android.content.pm.PackageManager
@@ -19,6 +19,9 @@ class MainActivity : FlutterActivity() {
         ).setMethodCallHandler { call, result ->
             when (call.method) {
                 "requestPermission" -> requestSmsPermission(result)
+                "hasPermission" -> result.success(
+                    checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED
+                )
                 "sendSms" -> {
                     val recipient = call.argument<String>("to")
                     val message = call.argument<String>("message")

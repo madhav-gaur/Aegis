@@ -2,8 +2,10 @@ import 'dart:async';
 import 'dart:developer' as developer;
 
 import 'package:aegis/provider/alert_provider.dart';
+import 'package:aegis/screens/active_alert.dart';
 import 'package:aegis/screens/alert.dart';
 import 'package:aegis/themes/app_colors.dart';
+import 'package:aegis/utils/app_toast.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:material_ui/material_ui.dart';
@@ -74,15 +76,13 @@ class _HomeState extends ConsumerState<Home> {
     _resetHold();
 
     if (wasReady) {
-      HapticFeedback.vibrate();
+      HapticFeedback.heavyImpact();
       setState(() {
         latLng = null;
         _alertActive = true;
       });
     } else if (wasHolding) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Keep holding SOS for 3 seconds.')),
-      );
+      AppToast.warning('Keep holding SOS for 3 seconds.', context: context);
     }
   }
 
@@ -93,8 +93,7 @@ class _HomeState extends ConsumerState<Home> {
       _alertActive = false;
       latLng = null;
     });
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('SOS alert cancelled.')));
+    AppToast.info('SOS alert cancelled.', context: context);
   }
 
   void _onLocationChanged(Position? position) {
@@ -114,18 +113,18 @@ class _HomeState extends ConsumerState<Home> {
       setState(() {
         _alertActive = false;
         latLng = null;
+        _description.clear();
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'SOS SMS submitted to $submittedCount contacts via your SIM.',
-          ),
-        ),
+      AppToast.success(
+        'SOS SMS submitted to $submittedCount contacts via your SIM.',
+        context: context,
       );
-    } on StateError catch (error) {
+    } on StateError {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(error.message)));
+      AppToast.error(
+        'Could not send the SOS alert. Please check your setup and try again.',
+        context: context,
+      );
     } catch (error, stackTrace) {
       developer.log(
         'Could not send SMS.',
@@ -133,9 +132,7 @@ class _HomeState extends ConsumerState<Home> {
         stackTrace: stackTrace,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not prepare the SOS message.')),
-      );
+      AppToast.error('Could not prepare the SOS message.', context: context);
     } finally {
       if (mounted) setState(() => _isSendingAlert = false);
     }
@@ -154,40 +151,13 @@ class _HomeState extends ConsumerState<Home> {
 
   @override
   Widget build(BuildContext context) {
+    final liveAlert = ref.watch(activeAlertProvider).asData?.value;
     final hour = DateTime.now().hour;
     final greeting = hour < 12
         ? 'Good morning'
         : hour < 17
         ? 'Good afternoon'
         : 'Good evening';
-
-    Widget circularIcon({
-      required double size,
-      required double iconSize,
-      required Color background,
-      required Color foreground,
-      required IconData icon,
-    }) {
-      return Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(color: background, shape: BoxShape.circle),
-        child: Icon(icon, color: foreground, size: iconSize),
-      );
-    }
-
-    Widget cardSurface({required Widget child}) {
-      return Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.border),
-        ),
-        child: child,
-      );
-    }
 
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -226,12 +196,11 @@ class _HomeState extends ConsumerState<Home> {
           const SizedBox(height: 20),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppColors.border,
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: _alertActive
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(18)),
+            child: liveAlert != null
+                ? ActiveAlertContainer(alert: liveAlert)
+                : _alertActive
                 ? Alert(
                     onCancel: _cancelAlert,
                     onSendNow: _sendAlert,
@@ -244,18 +213,56 @@ class _HomeState extends ConsumerState<Home> {
                     padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
                     decoration: BoxDecoration(
                       color: AppColors.primary,
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.primary.withValues(alpha: 0.14),
-                          blurRadius: 12,
-                          offset: const Offset(0, 5),
-                        ),
-                      ],
+                      borderRadius: BorderRadius.circular(28),
                     ),
                     child: Column(
                       children: [
-                        const SizedBox(height: 19),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Chip(
+                              backgroundColor: _holdReady
+                                  ? AppColors.tertiaryaccent
+                                  : AppColors.darkMuted,
+                              side: BorderSide.none,
+
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadiusGeometry.circular(
+                                  100,
+                                ),
+                              ),
+                              padding: EdgeInsets.zero,
+                              label: Row(
+                                children: [
+                                  CircleAvatar(
+                                    radius: 3,
+                                    backgroundColor: _holdReady
+                                        ? AppColors.tertiary
+                                        : AppColors.secondary,
+                                  ),
+                                  SizedBox(width: 5),
+                                  Text(
+                                    !_holdReady
+                                        ? 'PRESS & HOLD'
+                                        : 'Release to continue',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: AppColors.surface,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+
+                            Text(
+                              '${(_holdProgress * 100).toInt()}%',
+                              style: TextStyle(
+                                color: AppColors.surface.withAlpha(150),
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: 24),
                         Listener(
                           onPointerDown: (_) => _startHold(),
                           onPointerUp: (_) => _finishHold(),
@@ -266,17 +273,17 @@ class _HomeState extends ConsumerState<Home> {
                             hint: 'Press and hold for 3 seconds.',
                             child: AnimatedScale(
                               scale: _holdProgress > 0 ? 0.95 : 1,
-                              duration: const Duration(milliseconds: 120),
+                              duration: Duration(milliseconds: 120),
                               child: SizedBox(
-                                width: 166,
-                                height: 166,
+                                width: 196,
+                                height: 196,
                                 child: Stack(
                                   alignment: Alignment.center,
                                   children: [
                                     SizedBox.expand(
                                       child: CircularProgressIndicator(
                                         value: _holdProgress,
-                                        strokeWidth: 5,
+                                        strokeWidth: 8,
                                         backgroundColor: AppColors.darkMuted,
                                         valueColor: AlwaysStoppedAnimation(
                                           _holdReady
@@ -286,24 +293,43 @@ class _HomeState extends ConsumerState<Home> {
                                       ),
                                     ),
                                     Container(
-                                      width: 96,
-                                      height: 96,
-                                      decoration: const BoxDecoration(
-                                        color: AppColors.primary,
+                                      width: 146,
+                                      height: 146,
+                                      decoration: BoxDecoration(
+                                        color: _holdReady
+                                            ? AppColors.tertiaryaccent
+                                            : AppColors.muted.withAlpha(70),
                                         shape: BoxShape.circle,
                                         border: Border.fromBorderSide(
                                           BorderSide(
                                             color: AppColors.muted,
-                                            width: 2,
+                                            width: 1,
                                           ),
                                         ),
                                       ),
-                                      child: Icon(
-                                        _holdReady
-                                            ? Icons.check_rounded
-                                            : Icons.warning_amber_rounded,
-                                        color: AppColors.surface,
-                                        size: 43,
+                                      child: Column(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          Icon(
+                                            _holdReady
+                                                ? Icons.check_rounded
+                                                : Icons.warning_amber_rounded,
+                                            color: _holdReady
+                                                ? AppColors.tertiary
+                                                : AppColors.secondary,
+                                            size: 43,
+                                          ),
+                                          Text(
+                                            "SOS",
+                                            style: TextStyle(
+                                              color: AppColors.surface,
+                                              fontSize: 36,
+                                              fontWeight: FontWeight.w800,
+                                              letterSpacing: 2,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
                                   ],
@@ -312,27 +338,7 @@ class _HomeState extends ConsumerState<Home> {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 8),
-                        const Text(
-                          'SOS',
-                          style: TextStyle(
-                            color: AppColors.surface,
-                            fontSize: 28,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 2,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          _holdReady ? 'RELEASE TO CONTINUE' : 'PRESS & HOLD',
-                          style: const TextStyle(
-                            color: AppColors.surface,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 1.1,
-                          ),
-                        ),
-                        const SizedBox(height: 24),
+                        SizedBox(height: 50),
                         ClipRRect(
                           borderRadius: BorderRadius.circular(6),
                           child: LinearProgressIndicator(
@@ -346,14 +352,14 @@ class _HomeState extends ConsumerState<Home> {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 9),
+                        SizedBox(height: 9),
                         Text(
                           _holdProgress == 0
                               ? 'Hold for 3 seconds to activate'
                               : _holdReady
                               ? 'Release to continue'
                               : 'Keep holding…',
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.surface,
                             fontSize: 11,
                             fontWeight: FontWeight.w500,
@@ -363,18 +369,31 @@ class _HomeState extends ConsumerState<Home> {
                     ),
                   ),
           ),
-          const SizedBox(height: 12),
-          cardSurface(
+          SizedBox(height: 12),
+          Container(
+            width: double.infinity,
+            padding: EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.border),
+            ),
             child: Row(
               children: [
-                circularIcon(
-                  size: 38,
-                  iconSize: 20,
-                  background: AppColors.background,
-                  foreground: AppColors.primary,
-                  icon: Icons.people_outline,
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: AppColors.background,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.people_outline,
+                    color: AppColors.primary,
+                    size: 20,
+                  ),
                 ),
-                const SizedBox(width: 11),
+                SizedBox(width: 11),
                 const Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,

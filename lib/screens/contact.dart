@@ -6,6 +6,7 @@ import 'package:aegis/provider/contact_provider.dart';
 import 'package:aegis/screens/phone_contacts.dart';
 import 'package:aegis/themes/app_colors.dart';
 import 'package:aegis/themes/app_fonts.dart';
+import 'package:aegis/utils/app_toast.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:material_ui/material_ui.dart';
@@ -152,7 +153,10 @@ class _ContactState extends ConsumerState<Contact> {
         stackTrace: stackTrace,
       );
       if (mounted) {
-        _showMessage(context, 'Could not import phone contacts: $error');
+        _showMessage(
+          context,
+          'Could not import phone contacts. Please try again.',
+        );
       }
     } finally {
       if (mounted) setState(() => _isImporting = false);
@@ -228,9 +232,7 @@ class _ContactState extends ConsumerState<Contact> {
   }
 
   void _showMessage(BuildContext context, String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    AppToast.info(message, context: context);
   }
 }
 
@@ -256,7 +258,6 @@ class _ContactTile extends StatelessWidget {
           children: [
             SlidableAction(
               backgroundColor: AppColors.background,
-              // foregroundColor: AppColors.surface,
               onPressed: (_) => onEdit(),
               label: "Update",
             ),

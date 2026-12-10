@@ -27,6 +27,8 @@ migrate_working_dir/
 **/doc/api/
 **/ios/Flutter/.last_build_id
 .dart_tool/
+.packages
+.flutter-plugins
 .flutter-plugins-dependencies
 .pub-cache/
 .pub/
@@ -44,6 +46,32 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Android local and signing configuration
+/android/local.properties
+/android/key.properties
+/android/.gradle/
+/android/.kotlin/
+/android/**/*.jks
+/android/**/*.keystore
+
+# Firebase Android configuration is generated per Firebase app
+/android/app/google-services.json
+
+# Flutter scaffold accidentally created inside the Android project
+/android/android/
+/android/ios/
+/android/lib/
+/android/linux/
+/android/macos/
+/android/test/
+/android/web/
+/android/windows/
+/android/pubspec.yaml
+/android/pubspec.lock
+/android/README.md
+/android/analysis_options.yaml
+/android/.metadata
 
 # Widget Preview related
 .widget_preview/
